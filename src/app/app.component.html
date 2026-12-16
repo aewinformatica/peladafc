@@ -1,0 +1,241 @@
+<div class="container">
+  <header class="header">
+    <h1>⚽ Seletor de Times Fut</h1>
+  </header>
+
+  <!-- Navegação de Abas -->
+  <nav class="tabs-navigation">
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'selection'"
+      (click)="setActiveTab('selection')">
+      📝 Seleção de Jogadores
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'teams'"
+      (click)="setActiveTab('teams')">
+      👕 Times Montados
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'scouts'"
+      (click)="setActiveTab('scouts')">
+      🏆 Scouts
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'config'"
+      (click)="setActiveTab('config')">
+      ⚙️ Configuração
+    </button>
+  </nav>
+
+  <!-- Conteúdo das Abas -->
+  <main class="tabs-content">
+    <!-- Aba: Seleção de Jogadores -->
+    <div class="tab-pane" [hidden]="activeTab !== 'selection'">
+      <app-player-selection
+        (generateTeams)="onGenerateTeams()">
+      </app-player-selection>
+    </div>
+
+    <!-- Aba: Times Montados -->
+    <div class="tab-pane" [hidden]="activeTab !== 'teams'">
+
+
+      <app-teams-display
+        [teams]="teams"
+        [headToHeadPlayers]="getHeadToHeadPlayers()"
+        [remainingPlayers]="remainingPlayers"
+        [playCount]="playerCount"
+        [lastActionsByPlayer]="lastActionsByPlayer"
+        [gameTimeSecs]="gameTimeSecs"
+        [goalLimit]="goalLimit"
+        [drawMode]="drawMode"
+        (playerAction)="onPlayerAction($event)"
+        (removeAction)="onRemovePlayerAction($event)"
+        (winnerDeclared)="onMatchWinner($event)"
+        (drawDeclared)="onMatchDraw($event)"
+        (teamsUpdated)="onTeamsUpdated($event)">
+      </app-teams-display>
+
+
+      <!-- Jogadores Sem Time (Se houver) -->
+      <div class="leftover-players-section" *ngIf="remainingPlayers.length > 0">
+        <table class="remaining-players-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Jogador</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="playersList">
+            <ng-container *ngFor="let player of remainingPlayers; let i = index">
+              <!-- Linha separadora de grupo -->
+              <tr *ngIf="i % playerCount === 0" class="group-header-row">
+                <td colspan="3" class="group-header">
+                  🏃 Time {{ 3 + Math.floor(i / playerCount) }}
+                </td>
+              </tr>
+              <tr [class.highlight]="i < playerCount">
+                <td class="col-num">{{ (i % playerCount) + 1 }}</td>
+                <td>
+                  <div class="player-row">
+                    <span class="player-name">{{player}}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="player-controls">
+                    <button (click)="moveRemainingUp(i)" [disabled]="i === 0" class="btn-move" aria-label="Mover para cima">▲</button>
+                    <button (click)="moveRemainingDown(i)" [disabled]="i === remainingPlayers.length - 1" class="btn-move" aria-label="Mover para baixo">▼</button>
+                    <button (click)="removeNewPlayer(i)" class="btn-remove">✕</button>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+
+          </tbody>
+        </table>
+      </div>
+
+       <!-- Seção para Adicionar Novos Jogadores -->
+      <div *ngIf="teams.length !== 0" class="add-players-section" >
+        <h2>➕ Adicionar Novos Jogadores</h2>
+        <div class="add-players-form">
+          <div class="form-group-inline">
+            <input
+              type="text"
+              [(ngModel)]="newPlayerInput"
+              (keyup.enter)="addNewPlayer()"
+              placeholder="Digite o nome do novo jogador"
+              class="input-new-player">
+            <button (click)="addNewPlayer()" class="btn-add-player">Adicionar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-pane" [hidden]="activeTab !== 'scouts'">
+      <ng-container *ngIf="scouts && scouts.length > 0; else emptyScouts">
+        <app-scouts-display [scouts]="scouts"></app-scouts-display>
+      </ng-container>
+      <ng-template #emptyScouts>
+        <div class="empty-state">
+          <p>Gere os times primeiro para ver o ranking dos jogadores.</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Aba: Configuração -->
+    <div class="tab-pane" [hidden]="activeTab !== 'config'">
+      <div class="config-section">
+        <h2>⚙️ Configuração da Partida</h2>
+
+        <div class="config-item">
+          <label for="gameTime">⏱️ Tempo de jogo (minutos)</label>
+          <input
+            id="gameTime"
+            type="number"
+            min="1"
+            [ngModel]="gameTimeSecs / 60"
+            (ngModelChange)="gameTimeSecs = $event * 60; saveConfig()"
+            class="config-input">
+        </div>
+
+        <div class="config-item">
+          <label for="goalLimit">⚽ Gols para finalizar a partida</label>
+          <input
+            id="goalLimit"
+            type="number"
+            min="1"
+            [(ngModel)]="goalLimit"
+            (ngModelChange)="saveConfig()"
+            class="config-input">
+        </div>
+
+        <div class="config-item">
+          <label>🤝 O que acontece quando dá empate</label>
+          <div class="config-radio-group">
+            <button
+              type="button"
+              class="config-radio"
+              [class.selected]="drawMode === 'redistribuir'"
+              (click)="solicitarDrawMode('redistribuir')">
+              <span class="config-radio-dot" [class.checked]="drawMode === 'redistribuir'"></span>
+              <span class="config-radio-body">
+                <strong>Redistribuir os times</strong>
+                <small>
+                  Quem estava no banco entra como Time 1 e os que jogaram são
+                  embaralhados: metade continua em campo, metade vai descansar.
+                </small>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="config-radio"
+              [class.selected]="drawMode === 'sorteio'"
+              (click)="solicitarDrawMode('sorteio')">
+              <span class="config-radio-dot" [class.checked]="drawMode === 'sorteio'"></span>
+              <span class="config-radio-body">
+                <strong>Sortear o time que permanece</strong>
+                <small>
+                  Sorteia um dos dois times para continuar em campo. O outro sai
+                  inteiro para o banco e o banco entra inteiro no lugar dele.
+                </small>
+              </span>
+            </button>
+          </div>
+          <p class="config-lock-hint">🔒 Alterar esta regra exige senha.</p>
+        </div>
+
+        <div class="config-item config-danger">
+          <button (click)="abrirResetDb()" class="btn-reset-db">🗑️ Resetar banco de dados</button>
+        </div>
+      </div>
+
+      <!-- Modal senha para alterar a regra de empate -->
+      <div class="modal-backdrop" *ngIf="drawModeModalAberto">
+        <div class="modal">
+          <h2>🔒 Alterar regra de empate</h2>
+          <p>
+            Digite a senha para mudar para
+            <strong>{{ drawModePendenteLabel }}</strong>:
+          </p>
+          <input
+            type="password"
+            [(ngModel)]="drawModeSenha"
+            placeholder="Senha"
+            class="config-input"
+            (keyup.enter)="confirmarDrawMode()">
+          <p class="reset-db-erro" *ngIf="drawModeErro">Senha incorreta.</p>
+          <div class="modal-confirm-buttons">
+            <button (click)="confirmarDrawMode()" class="btn-confirm-yes">✅ Confirmar</button>
+            <button (click)="cancelarDrawMode()" class="btn-confirm-no">❌ Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal senha reset -->
+      <div class="modal-backdrop" *ngIf="resetDbModalAberto">
+        <div class="modal">
+          <h2>🔒 Confirmar Reset</h2>
+          <p>Digite a senha para apagar todos os dados:</p>
+          <input
+            type="password"
+            [(ngModel)]="resetDbSenha"
+            placeholder="Senha"
+            class="config-input"
+            (keyup.enter)="confirmarResetDb()">
+          <p class="reset-db-erro" *ngIf="resetDbErro">Senha incorreta.</p>
+          <div class="modal-confirm-buttons">
+            <button (click)="confirmarResetDb()" class="btn-confirm-yes">✅ Confirmar</button>
+            <button (click)="resetDbModalAberto = false" class="btn-confirm-no">❌ Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+

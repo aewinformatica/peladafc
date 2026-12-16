@@ -1,0 +1,161 @@
+<div class="display-container">
+  <!-- Cronômetro -->
+  <div class="timer-section" *ngIf="teams.length > 0">
+    <div class="timer-display">
+      <h2>⏱️ Tempo de Jogo</h2>
+      <div class="timer-value">{{ formattedTime }}</div>
+      <div class="timer-buttons">
+        <button
+          (click)="toggleTimer()"
+          [class.playing]="isRunning"
+          [disabled]="aguardandoResultado"
+          [title]="aguardandoResultado ? 'Marque o vencedor ou o empate para iniciar a próxima partida' : ''"
+          class="btn-timer-toggle">
+          {{ isRunning ? '⏸️ Pausar' : '▶️ Iniciar' }}
+        </button>
+        <button
+          (click)="abrirResetTimer()"
+          [disabled]="isRunning || aguardandoResultado"
+          [title]="aguardandoResultado ? 'Marque o vencedor ou o empate antes de resetar' : (isRunning ? 'Pause o cronômetro para poder resetar' : 'Resetar o tempo')"
+          class="btn-timer-reset">🔄 Resetar</button>
+      </div>
+      <p class="timer-hint timer-hint-alerta" *ngIf="aguardandoResultado">
+        ⏹️ Tempo esgotado! Marque o <strong>vencedor</strong> ou o <strong>empate</strong> para liberar a próxima partida.
+      </p>
+      <p class="timer-hint" *ngIf="isRunning">⏸️ Pause o cronômetro para poder resetar o tempo.</p>
+    </div>
+  </div>
+
+
+
+  <h2>Times Montados</h2>
+  <div class="sorteio-aviso" *ngIf="ultimoSorteio">
+    🎲 Empate: sorteado o <strong>{{ ultimoSorteio }}</strong> para permanecer em campo.
+  </div>
+  <div class="teams-grid" *ngIf="teams.length > 0">
+    <div class="team-card" *ngFor="let team of teams">
+      <div class="team-content">
+        <h2>{{ team.name }}</h2>
+        <div class="team-stats">
+          <div class="stat-item">
+            <label for="goals-{{ team.name }}">⚽ Gols:</label>
+            <input
+              [id]="'goals-' + team.name"
+              type="number"
+              [value]="getGoals(team)"
+              (change)="onGoalsChange(team, $event)"
+              min="0"
+              class="goals-input"
+              readonly>
+          </div>
+          <button
+            (click)="setWinner(team)"
+            [disabled]="!canSetWinner(team)"
+            class="btn-winner">
+             🏆 Vencedor
+          </button>
+        </div>
+        <div class="team-goalkeeper">
+          <strong>🧤 Goleiro:</strong>
+          <div class="goalkeeper-row">
+            <span class="player-name">{{ team.goalkeeper }}</span>
+            <span class="action-badges" *ngIf="lastActionsByPlayer[team.goalkeeper]?.length">
+              <span *ngFor="let a of lastActionsByPlayer[team.goalkeeper]" class="action-badge" [title]="a">
+                {{ getActionIcon(a) }}
+                <button class="btn-remove-action" (click)="removePlayerAction(team.goalkeeper, a, $event)" title="Remover ação">✕</button>
+              </span>
+            </span>
+            <select (change)="selectDetails(team.goalkeeper, $event)">
+              <option value="">--</option>
+              <option value="defesa">🛡️ Defesa difícil</option>
+              <option value="frango">🐔 Frango</option>
+              <option value="gol">⚽ Gol</option>
+              <option value="ruim">⚠️ Jogada ruim</option>
+              <option value="contra">❌ Gol contra</option>
+              <option value="passe">🅰️ Assistência</option>
+            </select>
+            <button (click)="abrirModal(team.goalkeeper)" title="Substituir goleiro">🔄</button>
+          </div>
+        </div>
+        <div class="team-players">
+          <strong>👥 Jogadores:</strong>
+          <ul>
+            <li *ngFor="let player of team.players" [class.head-to-head-player]="isHeadToHead(player)">
+              <span *ngIf="isHeadToHead(player)" class="star">⭐</span>
+              <span class="player-name">{{ player }}</span>
+              <span class="action-badges" *ngIf="lastActionsByPlayer[player] && lastActionsByPlayer[player].length">
+                <span *ngFor="let a of lastActionsByPlayer[player]" class="action-badge" [title]="a">
+                  {{ getActionIcon(a) }}
+                  <button class="btn-remove-action" (click)="removePlayerAction(player, a, $event)" title="Remover ação">✕</button>
+                </span>
+              </span>
+              <select name="details" id="details-select" (change)="selectDetails(player, $event)">
+                <option value="">--</option>
+                <option value="gol">⚽ Gol</option>
+                <option value="ruim">⚠️ Jogada ruim</option>
+                <option value="contra">❌ Gol contra</option>
+                <option value="passe">🅰️ Assistência</option>
+              </select>
+              <button (click)="abrirModal(player)">🔄</button>
+              <button (click)="promoverGoleiro(team, player)" title="Tornar goleiro">🧤</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    &nbsp;
+  </div>
+  <!-- Botão de Empate -->
+  <div class="draw-button-section" *ngIf="teams.length > 0">
+    <button (click)="confirmDrawAberto = true" class="btn-draw" [disabled]="!timeUp || teams[0] && teams[1] && getGoals(teams[0]) !== getGoals(teams[1])">
+      🤝 Marcar Empate
+    </button>
+  </div>
+
+  <!-- Modal de confirmação de reset do timer -->
+  <div class="modal-backdrop" *ngIf="confirmResetTimerAberto">
+    <div class="modal modal-confirm">
+      <h2>⏱️ Resetar Tempo</h2>
+      <p>Tem certeza que deseja resetar o cronômetro para {{ formattedGameTime }}?</p>
+      <div class="modal-confirm-buttons">
+        <button (click)="confirmarResetTimer()" class="btn-confirm-yes">✅ Confirmar</button>
+        <button (click)="confirmResetTimerAberto = false" class="btn-confirm-no">❌ Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de confirmação de empate -->
+  <div class="modal-backdrop" *ngIf="confirmDrawAberto">
+    <div class="modal modal-confirm">
+      <h2>⚠️ Confirmar Empate</h2>
+      <p *ngIf="drawMode === 'sorteio'">
+        Tem certeza que deseja marcar empate? Será sorteado o time que permanece
+        em campo; o outro sai inteiro e o banco entra no lugar.
+      </p>
+      <p *ngIf="drawMode !== 'sorteio'">Tem certeza que deseja marcar empate? Os times serão redistribuídos.</p>
+      <div class="modal-confirm-buttons">
+        <button (click)="setDraw(); confirmDrawAberto = false" class="btn-confirm-yes">✅ Confirmar</button>
+        <button (click)="confirmDrawAberto = false" class="btn-confirm-no">❌ Cancelar</button>
+      </div>
+    </div>
+  </div>
+  <div *ngIf="teams.length === 0" class="empty-state">
+    <p>Nenhum time foi montado ainda. Acesse a aba "Seleção de Jogadores" para gerar times.</p>
+  </div>
+  <div class="modal-backdrop" *ngIf="modalAberto">
+  <div class="modal">
+    <h2>Substituir</h2>
+            <div class="team-players">
+          <strong>👥 Jogadores:</strong>
+          <ul>
+            <li *ngFor="let reserva of remainingPlayers">
+              {{ reserva }} <button (click)="changePlayer(reserva)" >🔄</button>
+            </li>
+          </ul>
+        </div>
+        <button (click)="modalAberto = false" class="btn-close-modal">Fechar</button>
+  </div>
+</div>
+</div>

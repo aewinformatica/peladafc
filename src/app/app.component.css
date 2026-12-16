@@ -1,0 +1,772 @@
+.container {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.header {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  color: white;
+  padding: 30px 20px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+/* Abas Navigation */
+.tabs-navigation {
+  display: flex;
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #007bff;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.tab-button {
+  flex: 1;
+  padding: 16px 20px;
+  background-color: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #666;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.tab-button:hover {
+  background-color: #e9ecef;
+  color: #007bff;
+}
+
+.tab-button.active {
+  color: #007bff;
+  border-bottom-color: #007bff;
+  background-color: white;
+}
+
+/* Conteúdo das Abas */
+.tabs-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-pane {
+  animation: fadeIn 0.3s ease;
+  min-height: calc(100vh - 200px);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Seção de Adicionar Novos Jogadores */
+.add-players-section {
+  margin: 20px;
+  padding: 25px;
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  border: 2px solid #6200ea;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(98, 0, 234, 0.15);
+}
+
+.add-players-section h2 {
+  margin-top: 0;
+  color: #6200ea;
+  border-bottom: 2px solid #6200ea;
+  padding-bottom: 10px;
+}
+
+.add-players-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.form-group-inline {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.input-new-player {
+  flex: 1;
+  padding: 12px;
+  border: 2px solid #6200ea;
+  border-radius: 6px;
+  font-size: 16px;
+  font-family: Arial, sans-serif;
+  transition: border-color 0.3s ease;
+}
+
+.input-new-player:focus {
+  outline: none;
+  border-color: #3700b3;
+  box-shadow: 0 0 8px rgba(98, 0, 234, 0.3);
+}
+
+.btn-add-player {
+  padding: 12px 25px;
+  background-color: #6200ea;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-add-player:hover {
+  background-color: #3700b3;
+}
+
+.new-players-preview {
+  background-color: white;
+  border: 2px solid #6200ea;
+  border-radius: 6px;
+  padding: 15px;
+}
+
+.preview-title {
+  margin: 0 0 10px 0;
+  color: #6200ea;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.new-players-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.new-player-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #6200ea;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 18px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.btn-remove:hover {
+  transform: scale(1.2);
+}
+
+.col-num {
+  text-align: center;
+  font-weight: 700;
+  color: #888;
+  width: 32px;
+}
+
+.group-header-row td {
+  padding: 0;
+}
+
+.group-header {
+  background-color: #667eea;
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 12px !important;
+  letter-spacing: 0.5px;
+}
+
+/* Destaque para os primeiros jogadores que podem montar um time */
+.remaining-players-table tbody tr.highlight {
+  background-color: #fff3cd;
+  color: #856404;
+  font-weight: 700;
+}
+
+.btn-apply {
+  width: 100%;
+  padding: 12px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-apply:hover {
+  background-color: #388e3c;
+}
+
+/* Seção de Jogadores Restantes */
+.remaining-players-section {
+  margin: 40px 20px;
+  padding: 30px;
+  background-color: #fff3cd;
+  border: 2px solid #ffc107;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(255, 193, 7, 0.2);
+}
+
+.remaining-players-section h2 {
+  margin-top: 0;
+  color: #856404;
+  border-bottom: 2px solid #ffc107;
+  padding-bottom: 15px;
+  font-size: 24px;
+}
+
+.remaining-info {
+  color: #856404;
+  font-size: 16px;
+  margin: 15px 0;
+}
+
+.remaining-players-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.remaining-player {
+  background-color: white;
+  border: 2px solid #ffc107;
+  border-radius: 6px;
+  padding: 15px;
+  text-align: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.remaining-player:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+}
+
+.player-name {
+  display: block;
+  color: #333;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* Seção de Próxima Montagem */
+.remaining-teams-section {
+  margin: 40px 20px;
+  padding: 30px;
+  background-color: #e7f3ff;
+  border: 2px solid #0099ff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 153, 255, 0.2);
+}
+
+.remaining-teams-section h2 {
+  margin-top: 0;
+  color: #004085;
+  border-bottom: 2px solid #0099ff;
+  padding-bottom: 15px;
+  font-size: 24px;
+}
+
+.remaining-teams-section .remaining-info {
+  color: #004085;
+}
+
+/* Seção de Jogadores Sem Time */
+.leftover-players-section {
+  margin: 40px 20px;
+  padding: 30px;
+  border: 2px solid #f5eeef;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(245, 198, 203, 0.3);
+}
+
+.leftover-players-section h2 {
+  margin-top: 0;
+  color: #721c24;
+  border-bottom: 2px solid #f5c6cb;
+  padding-bottom: 15px;
+  font-size: 24px;
+}
+
+.leftover-players-section .remaining-info {
+  color: #721c24;
+}
+
+/* Responsivo para telas pequenas */
+@media (max-width: 768px) {
+  .header h1 {
+    font-size: 24px;
+  }
+
+  .tab-button {
+    padding: 12px 10px;
+    font-size: 14px;
+  }
+}
+* {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        .remaining-players-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow: hidden;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+
+        .remaining-players-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .remaining-players-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .remaining-players-table tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: background-color 0.2s ease;
+        }
+
+        .remaining-players-table tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .remaining-players-table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .remaining-players-table td {
+            padding: 15px;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .player-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .player-name {
+            flex: 1;
+        }
+
+        .player-controls {
+          display: inline-flex;
+          gap: 8px;
+          align-items: center;
+        }
+
+        .btn-move {
+          background-color: #ffffff;
+          color: #333;
+          border: 1px solid #ccc;
+          padding: 6px 8px;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 13px;
+        }
+
+        .btn-move:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+
+        .btn-remove {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .btn-remove:hover {
+            background-color: #ff5252;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-remove:active {
+            transform: scale(0.95);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .empty-state-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+/* ===================================
+   MEDIA QUERIES - RESPONSIVIDADE APP
+   =================================== */
+
+/* Tablets e Dispositivos Menores (768px) */
+@media (max-width: 768px) {
+  .header {
+    padding: 20px 15px;
+  }
+
+  .header h1 {
+    font-size: 24px;
+  }
+
+  .tab-button {
+    padding: 14px 12px;
+    font-size: 14px;
+  }
+
+  .add-players-section {
+    margin: 15px;
+    padding: 20px;
+  }
+
+  .form-group-inline {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-add-player {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+}
+
+/* Smartphones (480px e abaixo) */
+@media (max-width: 480px) {
+  /* Container e Header */
+  .header {
+    padding: 15px 10px;
+  }
+
+  .header h1 {
+    font-size: 20px;
+  }
+
+  /* Navegação de Abas */
+  .tabs-navigation {
+    padding: 0;
+  }
+
+  .tab-button {
+    padding: 12px 8px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* Conteúdo */
+  .tab-pane {
+    min-height: calc(100vh - 160px);
+  }
+
+  /* Seção de Adicionar Jogadores */
+  .add-players-section {
+    margin: 10px;
+    padding: 15px;
+    border-radius: 6px;
+  }
+
+  .add-players-section h2 {
+    font-size: 18px;
+    margin-bottom: 15px;
+  }
+
+  .add-players-form {
+    gap: 10px;
+  }
+
+  .form-group-inline {
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .input-new-player {
+    padding: 10px;
+    font-size: 14px;
+  }
+
+  .btn-add-player {
+    padding: 10px 15px;
+    font-size: 13px;
+    width: 100%;
+  }
+
+  .new-players-preview {
+    padding: 12px;
+    border-radius: 6px;
+  }
+
+  .preview-title {
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  /* Tabelas */
+  .remaining-players-table {
+    font-size: 12px;
+  }
+
+  .remaining-players-table thead {
+    font-size: 12px;
+  }
+
+  .remaining-players-table th,
+  .remaining-players-table td {
+    padding: 8px 6px;
+  }
+
+  .player-badge {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .btn-remove {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .empty-state {
+    padding: 30px 15px;
+    font-size: 13px;
+  }
+
+  .empty-state-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+}
+
+/* Aba Configuração */
+.config-section {
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 480px;
+}
+
+.config-section h2 {
+  margin: 0 0 8px 0;
+  color: #333;
+}
+
+.config-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.config-item label {
+  font-weight: 600;
+  color: #444;
+  font-size: 15px;
+}
+
+.config-input {
+  padding: 10px 14px;
+  border: 2px solid #007bff;
+  border-radius: 6px;
+  font-size: 16px;
+  width: 100%;
+  max-width: 200px;
+  transition: border-color 0.2s;
+}
+
+.config-input:focus {
+  outline: none;
+  border-color: #0056b3;
+}
+
+.config-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.config-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid #dee2e6;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 400;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  background-color: #fff;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.config-radio:hover {
+  border-color: #adb5bd;
+}
+
+.config-radio.selected {
+  border-color: #007bff;
+  background-color: #f0f7ff;
+}
+
+.config-radio-dot {
+  margin-top: 3px;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #adb5bd;
+  background-color: #fff;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.config-radio-dot.checked {
+  border-color: #007bff;
+  border-width: 5px;
+}
+
+.config-lock-hint {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: #6c757d;
+}
+
+.config-radio-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.config-radio-body strong {
+  color: #333;
+  font-size: 15px;
+}
+
+.config-radio-body small {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.config-danger {
+  margin-top: 16px;
+  border-top: 1px solid #dee2e6;
+  padding-top: 20px;
+}
+
+.btn-reset-db {
+  padding: 10px 20px;
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-reset-db:hover {
+  background-color: #b02a37;
+}
+
+.reset-db-erro {
+  color: #dc3545;
+  font-size: 14px;
+  margin: 6px 0 0 0;
+}
+
+/* Ultra-pequenos (menos de 380px) */
+@media (max-width: 380px) {
+  .header h1 {
+    font-size: 18px;
+  }
+
+  .tab-button {
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+
+  .add-players-section {
+    margin: 8px;
+    padding: 12px;
+  }
+
+  .input-new-player,
+  .btn-add-player {
+    font-size: 13px;
+  }
+}

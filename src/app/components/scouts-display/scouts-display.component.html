@@ -1,0 +1,37 @@
+<div class="display-container">
+  <h2>Scouts</h2>
+  <div class="table-wrapper">
+    <table class="scouts-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Jogador</th>
+          <th>Pontos</th>
+          <th>Vitórias</th>
+          <th>Gols</th>
+          <th>Assistências</th>
+          <th>J. Ruins</th>
+          <th>G. Contra</th>
+          <th>Defesas</th>
+          <th>Frangos</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let s of sortedScouts; let i = index">
+          <tr [class.row-best]="s.pontos === maxPontos" [class.row-worst]="s.pontos === minPontos && s.pontos !== maxPontos">
+            <td data-label="#">{{ i + 1 }}</td>
+            <td data-label="Jogador">{{ s.player }}</td>
+            <td data-label="Pontos">{{ s.pontos }}</td>
+            <td data-label="Vitórias">{{ s.vitorias || 0 }}</td>
+            <td data-label="Gols">{{ s.gols }}</td>
+            <td data-label="Assistências">{{ s.assistencias }}</td>
+            <td data-label="J. Ruins">{{ s.jogadasRuins || 0 }}</td>
+            <td data-label="G. Contra">{{ s.golsContra || 0 }}</td>
+            <td data-label="Defesas">{{ s.defesas || 0 }}</td>
+            <td data-label="Frangos">{{ s.frangos || 0 }}</td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</div>
