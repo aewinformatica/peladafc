@@ -49,6 +49,8 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
     const saved = await this.storage.load<{ timeRemaining: number }>(TIMER_KEY);
     if (saved) {
       this.timeRemaining = saved.timeRemaining;
+      // Tempo salvo zerado = partida terminou e ainda falta marcar o resultado
+      this.timeUp = saved.timeRemaining === 0;
     } else {
       this.timeRemaining = this.gameTimeSecs;
     }
@@ -224,11 +226,18 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
     this.resetTimer();
   }
 
+  // Descarta o que sobrou da partida anterior. O tempo vem por parâmetro porque
+  // o @Input gameTimeSecs só é atualizado na próxima detecção de mudanças.
+  prepararNovaPartida(gameTimeSecs: number): void {
+    this.ultimoSorteio = '';
+    this.resetTimer(gameTimeSecs);
+  }
+
   // Reset interno, usado ao encerrar a partida (vencedor/empate). Continua
   // funcionando mesmo com o cronômetro rodando.
-  resetTimer(): void {
+  resetTimer(gameTimeSecs: number = this.gameTimeSecs): void {
     this.pauseTimer();
-    this.timeRemaining = this.gameTimeSecs;
+    this.timeRemaining = gameTimeSecs;
     this.timeUp = false;
     this.storage.save(TIMER_KEY, { timeRemaining: this.timeRemaining });
   }
@@ -284,10 +293,16 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
     const indiceQuePermanece = Math.floor(Math.random() * this.teams.length);
     const timeQuePermanece = this.teams[indiceQuePermanece];
 
-    this.ultimoSorteio = timeQuePermanece.name;
+    const nomeAnterior = timeQuePermanece.name;
 
     this.teams.forEach(t => t.isWinner = false);
     this.onWinnerSelected(timeQuePermanece);
+
+    // Quem permanece sempre passa a ser o Time 1
+    this.ultimoSorteio = nomeAnterior === timeQuePermanece.name
+      ? nomeAnterior
+      : `${nomeAnterior} (agora ${timeQuePermanece.name})`;
+
     this.resetTimer();
     this.drawDeclared.emit({ teams: this.teams, remainingPlayers: this.remainingPlayers });
   }
@@ -382,11 +397,7 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
 
     this.remainingPlayers.push(...loserTeam.players);
 
-    if (this.remainingPlayers.length < this.playCount) {
-      this.teams = [winnerTeam];
-      return;
-    }
-
+    // Se não houver gente suficiente, o novo time entra incompleto
     const newTeamPlayers = this.remainingPlayers.splice(0, this.playCount);
 
     const newTeam: Team = {

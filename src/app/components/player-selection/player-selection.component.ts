@@ -69,6 +69,33 @@ export class PlayerSelectionComponent implements OnInit {
     this.saveState();
   }
 
+  addPlayer(player: string): void {
+    if (this.players.includes(player)) return;
+    this.setPlayers([...this.players, player]);
+  }
+
+  removePlayer(player: string): void {
+    if (!this.players.includes(player)) return;
+    this.headToHeadPlayers.delete(player);
+    this.setPlayers(this.players.filter(p => p !== player));
+  }
+
+  private setPlayers(players: string[]): void {
+    this.players = players;
+    this.playersText = players.join('\n');
+    this.saveState();
+  }
+
+  // Só limpa a memória; quem chama é responsável por limpar o banco
+  reset(): void {
+    this.playerCount = 5;
+    this.players = [];
+    this.goalkeepers = [];
+    this.headToHeadPlayers = new Set();
+    this.playersText = '';
+    this.goalkeepersText = '';
+  }
+
   toggleHeadToHead(player: string): void {
     if (this.headToHeadPlayers.has(player)) {
       this.headToHeadPlayers.delete(player);

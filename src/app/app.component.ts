@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { PlayerSelectionComponent } from './components/player-selection/player-selection.component';
-import { Team } from './components/teams-display/teams-display.component';
+import { Team, TeamsDisplayComponent } from './components/teams-display/teams-display.component';
 import { StorageService } from './services/storage.service';
 
 interface Scout {
@@ -41,6 +41,7 @@ const SENHA_ADMIN = 'jonas123';
 })
 export class AppComponent implements OnInit {
   @ViewChild(PlayerSelectionComponent) playerSelectionComponent!: PlayerSelectionComponent;
+  @ViewChild(TeamsDisplayComponent) teamsDisplayComponent!: TeamsDisplayComponent;
 
   title = 'select-teams-fut';
   activeTab: 'selection' | 'teams' | 'scouts' | 'config' = 'selection';
@@ -149,7 +150,11 @@ export class AppComponent implements OnInit {
       this.resetDbErro = true;
       return;
     }
+    // Antes do clear: para o cronômetro, que grava no banco a cada segundo
+    this.teamsDisplayComponent.prepararNovaPartida(420);
     await this.storage.clear();
+    this.playerSelectionComponent.reset();
+    this.newPlayerInput = '';
     this.teams = [];
     this.remainingPlayers = [];
     this.scouts = [];
@@ -273,6 +278,10 @@ export class AppComponent implements OnInit {
       alert('Você precisa de pelo menos 2 goleiros para montar 2 times');
       return;
     }
+
+    this.lastActionsByPlayer = {};
+    this.scouts.forEach(s => s.actions = []);
+    this.teamsDisplayComponent.prepararNovaPartida(this.gameTimeSecs);
 
     const headToHeadArray = Array.from(headToHeadPlayers).filter(p => players.includes(p));
     const regularPlayers = players.filter(p => !headToHeadPlayers.has(p));
@@ -402,6 +411,8 @@ export class AppComponent implements OnInit {
     const playerName = this.newPlayerInput.trim();
     if (!playerName) return;
     this.remainingPlayers.push(playerName);
+    // Entra também na seleção, para não sumir ao gerar os times de novo
+    this.playerSelectionComponent.addPlayer(playerName);
     this.newPlayerInput = '';
     this.ensureAllPlayersInScouts();
     this.saveGameState();
@@ -409,7 +420,10 @@ export class AppComponent implements OnInit {
 
   removeNewPlayer(index: number): void {
     if (this.remainingPlayers.hasOwnProperty(index)) {
-      this.remainingPlayers.splice(index, 1);
+      const [player] = this.remainingPlayers.splice(index, 1);
+      const aindaParticipa = this.remainingPlayers.includes(player)
+        || this.teams.some(t => t.players.includes(player) || t.goalkeeper === player);
+      if (!aindaParticipa) this.playerSelectionComponent.removePlayer(player);
       this.saveGameState();
     }
   }
