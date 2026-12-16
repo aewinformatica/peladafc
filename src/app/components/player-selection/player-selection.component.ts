@@ -70,7 +70,7 @@ export class PlayerSelectionComponent implements OnInit {
   }
 
   addPlayer(player: string): void {
-    if (this.players.includes(player)) return;
+    if ([...this.players, ...this.goalkeepers].includes(player)) return;
     this.setPlayers([...this.players, player]);
   }
 

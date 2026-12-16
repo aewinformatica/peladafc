@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { PlayerSelectionComponent } from './components/player-selection/player-selection.component';
 import { Team, TeamsDisplayComponent } from './components/teams-display/teams-display.component';
 import { StorageService } from './services/storage.service';
+import { mesmoNome, nomesRepetidos } from './utils/nomes';
 
 interface Scout {
   player: string;
@@ -16,8 +17,6 @@ interface Scout {
   actions: { action: string; time: number }[];
 }
 
-export type DrawMode = 'redistribuir' | 'sorteio';
-
 interface GameState {
   teams: Team[];
   remainingPlayers: string[];
@@ -28,7 +27,6 @@ interface GameState {
   allGoalkeepers: string[];
   gameTimeSecs: number;
   goalLimit: number;
-  drawMode: DrawMode;
 }
 
 const GAME_STATE_KEY = 'gameState';
@@ -55,7 +53,6 @@ export class AppComponent implements OnInit {
   lastActionsByPlayer: { [player: string]: string[] } = {};
   gameTimeSecs: number = 420;
   goalLimit: number = 2;
-  drawMode: DrawMode = 'redistribuir';
 
   constructor(private storage: StorageService) {}
 
@@ -71,7 +68,6 @@ export class AppComponent implements OnInit {
       this.allGoalkeepers = saved.allGoalkeepers ?? [];
       this.gameTimeSecs = saved.gameTimeSecs ?? 420;
       this.goalLimit = saved.goalLimit ?? 2;
-      this.drawMode = saved.drawMode ?? 'redistribuir';
       this.ensureAllPlayersInScouts();
     }
   }
@@ -87,7 +83,6 @@ export class AppComponent implements OnInit {
       allGoalkeepers: this.allGoalkeepers,
       gameTimeSecs: this.gameTimeSecs,
       goalLimit: this.goalLimit,
-      drawMode: this.drawMode,
     };
     this.storage.save(GAME_STATE_KEY, state);
   }
@@ -104,45 +99,6 @@ export class AppComponent implements OnInit {
     this.resetDbSenha = '';
     this.resetDbErro = false;
     this.resetDbModalAberto = true;
-  }
-
-  // Alteração da regra de empate protegida por senha
-  drawModeModalAberto = false;
-  drawModePendente: DrawMode | null = null;
-  drawModeSenha = '';
-  drawModeErro = false;
-
-  solicitarDrawMode(modo: DrawMode): void {
-    if (this.drawMode === modo) return;
-    this.drawModePendente = modo;
-    this.drawModeSenha = '';
-    this.drawModeErro = false;
-    this.drawModeModalAberto = true;
-  }
-
-  confirmarDrawMode(): void {
-    if (this.drawModeSenha !== SENHA_ADMIN) {
-      this.drawModeErro = true;
-      return;
-    }
-    if (this.drawModePendente) {
-      this.drawMode = this.drawModePendente;
-      this.saveConfig();
-    }
-    this.cancelarDrawMode();
-  }
-
-  cancelarDrawMode(): void {
-    this.drawModeModalAberto = false;
-    this.drawModePendente = null;
-    this.drawModeSenha = '';
-    this.drawModeErro = false;
-  }
-
-  get drawModePendenteLabel(): string {
-    return this.drawModePendente === 'sorteio'
-      ? 'Sortear o time que permanece'
-      : 'Redistribuir os times';
   }
 
   async confirmarResetDb(): Promise<void> {
@@ -163,7 +119,6 @@ export class AppComponent implements OnInit {
     this.playerCount = 5;
     this.gameTimeSecs = 420;
     this.goalLimit = 2;
-    this.drawMode = 'redistribuir';
     this.activeTab = 'selection';
     this.resetDbModalAberto = false;
     this.resetDbSenha = '';
@@ -266,9 +221,6 @@ export class AppComponent implements OnInit {
     const goalkeepers = this.playerSelectionComponent.goalkeepers;
     const headToHeadPlayers = this.playerSelectionComponent.headToHeadPlayers;
 
-    this.playerCount = playerCount;
-    this.allGoalkeepers = [...goalkeepers];
-
     if (playerCount <= 0) {
       alert('Por favor, defina a quantidade de jogadores por time');
       return;
@@ -279,6 +231,21 @@ export class AppComponent implements OnInit {
       return;
     }
 
+    const repetidos = nomesRepetidos([...players, ...goalkeepers]);
+    if (repetidos.length > 0) {
+      alert(`Há nomes repetidos entre jogadores e goleiros: ${repetidos.join(', ')}. Use nomes diferentes, como "João P." e "João M.".`);
+      return;
+    }
+
+    const numTeams = 2;
+    const minPlayers = playerCount * numTeams;
+    if (players.length < minPlayers) {
+      alert(`Você precisa de pelo menos ${minPlayers} jogadores (sem contar os goleiros) para montar 2 times de ${playerCount}. Há ${players.length} na lista.`);
+      return;
+    }
+
+    this.playerCount = playerCount;
+    this.allGoalkeepers = [...goalkeepers];
     this.lastActionsByPlayer = {};
     this.scouts.forEach(s => s.actions = []);
     this.teamsDisplayComponent.prepararNovaPartida(this.gameTimeSecs);
@@ -287,7 +254,6 @@ export class AppComponent implements OnInit {
     const regularPlayers = players.filter(p => !headToHeadPlayers.has(p));
     const availableGoalkeepers = [...goalkeepers];
 
-    const numTeams = 2;
     const shuffledRegularPlayers = this.shuffleArray(regularPlayers);
     const shuffledGoalkeepers = this.shuffleArray(availableGoalkeepers);
 
@@ -296,22 +262,16 @@ export class AppComponent implements OnInit {
       this.teams.push({ name: `Time ${i + 1}`, players: [], goalkeeper: shuffledGoalkeepers[i] });
     }
 
-    let teamIndex = 0;
-    for (const headToHead of this.shuffleArray(headToHeadArray)) {
-      if (teamIndex >= this.teams.length) teamIndex = 0;
-      this.teams[teamIndex].players.push(headToHead);
-      teamIndex++;
-    }
+    // Cabeças de chave alternados entre os times; os que passarem das vagas vão para o banco
+    this.shuffleArray(headToHeadArray)
+      .slice(0, minPlayers)
+      .forEach((player, i) => this.teams[i % numTeams].players.push(player));
 
-    let currentTeamIndex = 0;
+    // Os demais completam as vagas que sobraram
     for (const player of shuffledRegularPlayers) {
-      if (this.teams[currentTeamIndex].players.length < playerCount) {
-        this.teams[currentTeamIndex].players.push(player);
-      }
-      if (this.teams[currentTeamIndex].players.length === playerCount) {
-        currentTeamIndex++;
-        if (currentTeamIndex >= this.teams.length) currentTeamIndex = 0;
-      }
+      const team = this.teams.find(t => t.players.length < playerCount);
+      if (!team) break;
+      team.players.push(player);
     }
 
     this.calculateRemainingPlayers();
@@ -408,8 +368,24 @@ export class AppComponent implements OnInit {
   Math = Math;
 
   addNewPlayer(): void {
-    const playerName = this.newPlayerInput.trim();
-    if (!playerName) return;
+    const digitado = this.newPlayerInput.trim();
+    if (!digitado) return;
+
+    const naPartida = this.teams.reduce<string[]>(
+      (nomes, t) => [...nomes, ...t.players, t.goalkeeper], [...this.remainingPlayers]);
+    if (naPartida.some(p => mesmoNome(p, digitado))) {
+      alert(`Já existe "${digitado}" na partida. Use um nome diferente, como "${digitado} 2".`);
+      return;
+    }
+
+    // Quem já é conhecido volta com a mesma grafia, para manter os pontos do ranking
+    const conhecidos = [
+      ...this.playerSelectionComponent.players,
+      ...this.playerSelectionComponent.goalkeepers,
+      ...this.scouts.map(s => s.player)
+    ];
+    const playerName = conhecidos.find(p => mesmoNome(p, digitado)) ?? digitado;
+
     this.remainingPlayers.push(playerName);
     // Entra também na seleção, para não sumir ao gerar os times de novo
     this.playerSelectionComponent.addPlayer(playerName);

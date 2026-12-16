@@ -41,28 +41,76 @@ describe('TeamsDisplayComponent', () => {
     expect(c.remainingPlayers).toEqual([]);
   });
 
-  describe('empate por sorteio', () => {
-    const sortear = (random: number): TeamsDisplayComponent => {
+  describe('empate', () => {
+    const jogadores = (c: TeamsDisplayComponent) => c.teams.map(t => t.players);
+
+    const criarPartida = (banco: string[]): TeamsDisplayComponent => {
       const c = criar();
-      c.playCount = 1;
-      c.drawMode = 'sorteio';
-      c.teams = times(['a'], ['b']);
-      c.remainingPlayers = ['x'];
-      spyOn(Math, 'random').and.returnValue(random);
-      c.setDraw();
+      c.playCount = 2;
+      c.teams = times(['a', 'b'], ['c', 'd']);
+      c.remainingPlayers = banco;
       return c;
     };
 
-    it('avisa o novo nome quando o Time 2 permanece', () => {
-      const c = sortear(0.9);
-      expect(c.teams.map(t => t.players)).toEqual([['b'], ['x']]);
-      expect(c.ultimoSorteio).toBe('Time 2 (agora Time 1)');
+    it('sem vitória anterior, sorteia quem fica (Time 1)', () => {
+      const c = criarPartida(['x', 'y']);
+      spyOn(Math, 'random').and.returnValue(0);
+      expect(c.tipoEmpate).toBe('sorteio');
+      c.setDraw();
+      expect(jogadores(c)).toEqual([['a', 'b'], ['x', 'y']]);
+      expect(c.remainingPlayers).toEqual(['c', 'd']);
+      expect(c.resultadoEmpate).toEqual(['🎲 Sorteado: Time 1 continua em campo.']);
     });
 
-    it('mantém o nome quando o Time 1 permanece', () => {
-      const c = sortear(0);
-      expect(c.teams.map(t => t.players)).toEqual([['a'], ['x']]);
-      expect(c.ultimoSorteio).toBe('Time 1');
+    it('sem vitória anterior, sorteia quem fica (Time 2) e avisa o novo nome', () => {
+      const c = criarPartida(['x', 'y']);
+      spyOn(Math, 'random').and.returnValue(0.9);
+      c.setDraw();
+      expect(jogadores(c)).toEqual([['c', 'd'], ['x', 'y']]);
+      expect(c.resultadoEmpate).toEqual(['🎲 Sorteado: Time 2 (agora Time 1) continua em campo.']);
+    });
+
+    it('ficar por sorteio não dá vantagem no empate seguinte', () => {
+      const c = criarPartida(['x', 'y']);
+      c.setDraw();
+      expect(c.tipoEmpate).toBe('sorteio');
+    });
+
+    it('quem vem de vitória fica, e mantém a vantagem nos empates seguintes', () => {
+      const c = criarPartida(['x', 'y']);
+      c.setWinner(c.teams[1]);
+      spyOn(Math, 'random').and.returnValue(0.9);
+
+      expect(c.tipoEmpate).toBe('vantagem');
+      c.setDraw();
+      expect(jogadores(c)).toEqual([['c', 'd'], ['a', 'b']]);
+      c.setDraw();
+      expect(jogadores(c)).toEqual([['c', 'd'], ['x', 'y']]);
+    });
+
+    it('a vantagem passa para quem vencer o time que vinha ganhando', () => {
+      const c = criarPartida(['x', 'y']);
+      c.setWinner(c.teams[0]);
+      c.setWinner(c.teams[1]);
+      expect(c.timeComVantagem?.players).toEqual(['x', 'y']);
+      expect(c.teams.filter(t => t.vantagem).length).toBe(1);
+    });
+
+    it('com 2 times na próxima, os dois saem mesmo com vantagem e a ordem é sorteada', () => {
+      const c = criarPartida(['x', 'y', 'z', 'w', 'r']);
+      c.teams[0].vantagem = true;
+      spyOn(Math, 'random').and.returnValue(0.9);
+      expect(c.tipoEmpate).toBe('doisSaem');
+      c.setDraw();
+      expect(jogadores(c)).toEqual([['x', 'y'], ['z', 'w']]);
+      expect(c.teams.map(t => t.goalkeeper)).toEqual(['G1', 'G2']);
+      expect(c.remainingPlayers).toEqual(['r', 'c', 'd', 'a', 'b']);
+      expect(c.resultadoEmpate.slice(1)).toEqual(['1º Time 2: c, d', '2º Time 1: a, b']);
+      expect(c.timeComVantagem).toBeUndefined();
+    });
+
+    it('segundo time incompleto na próxima não conta como 2 times', () => {
+      expect(criarPartida(['x', 'y', 'z']).tipoEmpate).toBe('sorteio');
     });
   });
 });

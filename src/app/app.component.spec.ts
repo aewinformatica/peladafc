@@ -51,6 +51,96 @@ describe('AppComponent', () => {
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Seletor de Times Fut');
   });
 
+  describe('gerar times', () => {
+    const preparar = (porTime: number, jogadores: string, cabecas = '') => {
+      selection.playerCount = porTime;
+      selection.players = jogadores.split('');
+      selection.headToHeadPlayers = new Set(cabecas.split('').filter(p => p));
+    };
+    const tamanhos = () => app.teams.map(t => t.players.length);
+
+    it('bloqueia com menos de 2 times completos e preserva a partida atual', () => {
+      const alerta = spyOn(window, 'alert');
+      app.onGenerateTeams();
+      const times = app.teams;
+
+      preparar(5, 'abcdefghi');
+      app.onGenerateTeams();
+
+      expect(alerta.calls.mostRecent().args[0]).toContain('pelo menos 10 jogadores');
+      expect(app.teams).toBe(times);
+      expect(app.playerCount).toBe(2);
+    });
+
+    it('libera com exatamente 2 times completos', () => {
+      const alerta = spyOn(window, 'alert');
+      preparar(5, 'abcdefghij');
+      app.onGenerateTeams();
+      expect(alerta).not.toHaveBeenCalled();
+      expect(tamanhos()).toEqual([5, 5]);
+      expect(app.remainingPlayers).toEqual([]);
+    });
+
+    it('completa os dois times com qualquer quantidade de cabeças de chave', () => {
+      const todos = 'abcdefghijkl';
+      for (let n = 0; n <= todos.length; n++) {
+        preparar(5, todos, todos.slice(0, n));
+        app.onGenerateTeams();
+        expect(tamanhos()).toEqual([5, 5]);
+        expect([...emCampo(), ...app.remainingPlayers].sort().join('')).toBe(todos);
+      }
+      preparar(5, 'abcdefghij', 'abcdefghi');
+      app.onGenerateTeams();
+      expect(tamanhos()).toEqual([5, 5]);
+    });
+  });
+
+  describe('nomes repetidos', () => {
+    let alerta: jasmine.Spy;
+    beforeEach(() => alerta = spyOn(window, 'alert'));
+
+    const adicionar = (nome: string) => {
+      app.newPlayerInput = nome;
+      app.addNewPlayer();
+    };
+
+    it('não gera os times com jogadores repetidos, mesmo mudando maiúsculas e espaços', () => {
+      selection.players = ['João  P', 'b', 'c', 'joão p', 'd'];
+      app.onGenerateTeams();
+      expect(alerta.calls.mostRecent().args[0]).toContain('goleiros: João  P.');
+      expect(app.teams).toEqual([]);
+    });
+
+    it('não gera os times com o mesmo nome em jogadores e goleiros', () => {
+      selection.players = ['a', 'b', 'c', 'g1'];
+      app.onGenerateTeams();
+      expect(alerta).toHaveBeenCalledTimes(1);
+      expect(app.teams).toEqual([]);
+    });
+
+    it('não adiciona quem já está em campo, no gol ou no banco', () => {
+      app.onGenerateTeams();
+      adicionar('novo');
+      for (const nome of ['A', 'g1', ' NOVO ']) {
+        adicionar(nome);
+      }
+      expect(alerta).toHaveBeenCalledTimes(3);
+      expect(app.remainingPlayers).toEqual(['novo']);
+      expect(app.newPlayerInput).toBe(' NOVO ');
+    });
+
+    it('quem saiu pode voltar e mantém os pontos', () => {
+      app.onGenerateTeams();
+      adicionar('Novo');
+      app.onPlayerAction({ player: 'Novo', action: 'gol' });
+      app.removeNewPlayer(0);
+      adicionar('novo');
+      expect(alerta).not.toHaveBeenCalled();
+      expect(app.remainingPlayers).toEqual(['Novo']);
+      expect(app.scouts.filter(s => s.player.toLowerCase() === 'novo').map(s => s.pontos)).toEqual([3]);
+    });
+  });
+
   describe('gerar times de novo', () => {
     it('mantém quem foi adicionado pela aba Times', () => {
       app.onGenerateTeams();

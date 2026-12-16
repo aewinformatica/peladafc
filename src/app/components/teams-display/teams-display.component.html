@@ -29,13 +29,14 @@
 
 
   <h2>Times Montados</h2>
-  <div class="sorteio-aviso" *ngIf="ultimoSorteio">
-    🎲 Empate: sorteado o <strong>{{ ultimoSorteio }}</strong> para permanecer em campo.
+  <div class="sorteio-aviso" *ngIf="resultadoEmpate.length">
+    <div *ngFor="let linha of resultadoEmpate">{{ linha }}</div>
   </div>
   <div class="teams-grid" *ngIf="teams.length > 0">
     <div class="team-card" *ngFor="let team of teams">
       <div class="team-content">
         <h2>{{ team.name }}</h2>
+        <div class="vantagem-aviso" *ngIf="team.vantagem">👑 Vem de vitória</div>
         <div class="team-stats">
           <div class="stat-item">
             <label for="goals-{{ team.name }}">⚽ Gols:</label>
@@ -130,14 +131,34 @@
   <div class="modal-backdrop" *ngIf="confirmDrawAberto">
     <div class="modal modal-confirm">
       <h2>⚠️ Confirmar Empate</h2>
-      <p *ngIf="drawMode === 'sorteio'">
-        Tem certeza que deseja marcar empate? Será sorteado o time que permanece
-        em campo; o outro sai inteiro e o banco entra no lugar.
-      </p>
-      <p *ngIf="drawMode !== 'sorteio'">Tem certeza que deseja marcar empate? Os times serão redistribuídos.</p>
+      <ng-container [ngSwitch]="tipoEmpate">
+        <p *ngSwitchCase="'doisSaem'">
+          Há 2 times na próxima: os dois que empataram saem. Será sorteada a
+          ordem em que eles entram na fila.
+        </p>
+        <p *ngSwitchCase="'vantagem'">
+          O <strong>{{ timeComVantagem?.name }}</strong> vem de vitória e continua
+          em campo. O outro time sai.
+        </p>
+        <p *ngSwitchCase="'sorteio'">
+          Nenhum time vem de vitória: será sorteado qual continua em campo. O
+          outro sai.
+        </p>
+      </ng-container>
       <div class="modal-confirm-buttons">
-        <button (click)="setDraw(); confirmDrawAberto = false" class="btn-confirm-yes">✅ Confirmar</button>
+        <button (click)="setDraw(); confirmDrawAberto = false" class="btn-confirm-yes">{{ tipoEmpate === 'vantagem' ? '✅ Confirmar' : '🎲 Sortear' }}</button>
         <button (click)="confirmDrawAberto = false" class="btn-confirm-no">❌ Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resultado do empate -->
+  <div class="modal-backdrop" *ngIf="resultadoEmpateAberto">
+    <div class="modal modal-confirm">
+      <h2>🤝 Resultado do empate</h2>
+      <p *ngFor="let linha of resultadoEmpate">{{ linha }}</p>
+      <div class="modal-confirm-buttons">
+        <button (click)="resultadoEmpateAberto = false" class="btn-confirm-yes">OK</button>
       </div>
     </div>
   </div>

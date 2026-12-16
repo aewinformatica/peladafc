@@ -9,7 +9,15 @@ export interface Team {
   goalkeeper: string;
   goals?: number;
   isWinner?:boolean;
+  // Venceu a última partida e continuou em campo: fica em caso de empate
+  vantagem?: boolean;
 }
+
+// O que acontece no empate:
+// - doisSaem: há 2 times completos na próxima; os dois saem e sorteia-se a ordem da fila
+// - vantagem: quem vem de vitória continua em campo
+// - sorteio: ninguém vem de vitória; sorteia-se quem continua
+export type TipoEmpate = 'doisSaem' | 'vantagem' | 'sorteio';
 
 @Component({
   selector: 'app-teams-display',
@@ -23,7 +31,6 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
   @Input() playCount: number = 0;
   @Input() gameTimeSecs: number = 420;
   @Input() goalLimit: number = 2;
-  @Input() drawMode: 'redistribuir' | 'sorteio' = 'redistribuir';
   @Output() playerAction: EventEmitter<{player: string, action: string}> = new EventEmitter();
   @Input() lastActionsByPlayer: { [player: string]: string[] } = {};
   @Output() winnerDeclared: EventEmitter<{ winnerTeam: Team, teams: Team[], remainingPlayers: string[] }> = new EventEmitter();
@@ -36,12 +43,12 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
   isRunning: boolean = false;
   timeUp: boolean = false;
   private intervalId: any;
-  playersTeam: string[] = []
   playerModal: any;
   modalAberto = false;
   confirmDrawAberto = false;
   confirmResetTimerAberto = false;
-  ultimoSorteio = '';
+  resultadoEmpateAberto = false;
+  resultadoEmpate: string[] = [];
 
   constructor(private storage: StorageService) {}
 
@@ -229,7 +236,7 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
   // Descarta o que sobrou da partida anterior. O tempo vem por parâmetro porque
   // o @Input gameTimeSecs só é atualizado na próxima detecção de mudanças.
   prepararNovaPartida(gameTimeSecs: number): void {
-    this.ultimoSorteio = '';
+    this.resultadoEmpate = [];
     this.resetTimer(gameTimeSecs);
   }
 
@@ -259,8 +266,9 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
   }
 
   setWinner(team: Team): void {
-    this.ultimoSorteio = '';
+    this.resultadoEmpate = [];
     team.isWinner = true;
+    team.vantagem = true;
     this.onWinnerSelected(team);
     this.teams.forEach(t => t.isWinner = false);
     this.teams.forEach(t => t.goals = 0);
@@ -276,90 +284,65 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
     return this.getGoals(team) >= this.goalLimit && hasMoreGoals;
   }
 
-  setDraw(): void {
-    // Precisa dos 2 times em campo para redistribuir ou sortear
-    if (this.teams.length < 2) return;
-
-    if (this.drawMode === 'sorteio') {
-      this.setDrawSorteio();
-    } else {
-      this.setDrawRedistribuir();
-    }
+  get timeComVantagem(): Team | undefined {
+    return this.teams.find(t => t.vantagem);
   }
 
-  // Sorteia qual time permanece; o outro sai inteiro e o banco entra inteiro,
-  // seguindo o mesmo fluxo de quando um time vence (mas sem pontuar no rank).
-  private setDrawSorteio(): void {
-    const indiceQuePermanece = Math.floor(Math.random() * this.teams.length);
-    const timeQuePermanece = this.teams[indiceQuePermanece];
+  get tipoEmpate(): TipoEmpate {
+    if (this.remainingPlayers.length >= this.playCount * 2) return 'doisSaem';
+    return this.timeComVantagem ? 'vantagem' : 'sorteio';
+  }
 
-    const nomeAnterior = timeQuePermanece.name;
+  setDraw(): void {
+    // Precisa dos 2 times em campo
+    if (this.teams.length < 2) return;
 
-    this.teams.forEach(t => t.isWinner = false);
-    this.onWinnerSelected(timeQuePermanece);
-
-    // Quem permanece sempre passa a ser o Time 1
-    this.ultimoSorteio = nomeAnterior === timeQuePermanece.name
-      ? nomeAnterior
-      : `${nomeAnterior} (agora ${timeQuePermanece.name})`;
+    const tipo = this.tipoEmpate;
+    if (tipo === 'doisSaem') {
+      this.empateDoisSaem();
+    } else {
+      this.empateUmFica(tipo);
+    }
 
     this.resetTimer();
+    this.resultadoEmpateAberto = true;
     this.drawDeclared.emit({ teams: this.teams, remainingPlayers: this.remainingPlayers });
   }
 
-  private setDrawRedistribuir(): void {
-    const fixedGoalkeepers = this.teams.map(t => t.goalkeeper);
+  // Um time continua (por vantagem ou sorteio) e o outro vai para o fim da fila
+  private empateUmFica(tipo: TipoEmpate): void {
+    const fica = this.timeComVantagem ?? this.teams[Math.floor(Math.random() * this.teams.length)];
+    const nomeAnterior = fica.name;
 
-    this.ultimoSorteio = '';
-    this.teams.forEach(t => t.isWinner = false);
-    this.teams.forEach(t => t.players.forEach(p => this.playersTeam.push(p)));
+    this.onWinnerSelected(fica);
 
-    const shuffledAllPlayers = this.shuffleArray(this.playersTeam);
+    // Quem permanece sempre passa a ser o Time 1
+    const nome = nomeAnterior === fica.name ? nomeAnterior : `${nomeAnterior} (agora ${fica.name})`;
+    this.resultadoEmpate = [
+      tipo === 'vantagem'
+        ? `👑 ${nome} vinha de vitória e continua em campo.`
+        : `🎲 Sorteado: ${nome} continua em campo.`
+    ];
+  }
 
-    for (const player of shuffledAllPlayers) {
-      this.remainingPlayers.push(player);
-    }
+  // Os dois próximos times entram; os que empataram vão para o fim da fila em
+  // ordem sorteada. Os goleiros são fixos e continuam em campo.
+  private empateDoisSaem(): void {
+    const ordem = Math.random() < 0.5 ? [...this.teams] : [...this.teams].reverse();
+    const goleiros = this.teams.map(t => t.goalkeeper);
 
-    const numTeams = 2;
+    this.teams = goleiros.map((goalkeeper, i) => ({
+      name: `Time ${i + 1}`,
+      players: this.remainingPlayers.splice(0, this.playCount),
+      goalkeeper,
+      goals: 0
+    }));
+    ordem.forEach(t => this.remainingPlayers.push(...t.players));
 
-    // Reinicializar 2 times mantendo os goleiros fixos
-    this.teams = [];
-    for (let i = 0; i < numTeams; i++) {
-      this.teams.push({
-        name: `Time ${i + 1}`,
-        players: [],
-        goalkeeper: fixedGoalkeepers[i]
-      });
-    }
-
-    // Distribuir todos os jogadores
-    let currentTeamIndex = 0;
-    for (const player of this.remainingPlayers) {
-      if (this.teams[currentTeamIndex].players.length < this.playCount) {
-        this.teams[currentTeamIndex].players.push(player);
-      }
-
-      // Passar para próximo time quando atingir limite
-      if (this.teams[currentTeamIndex].players.length === this.playCount) {
-        currentTeamIndex++;
-        if (currentTeamIndex >= this.teams.length) {
-          currentTeamIndex = 0;
-        }
-      }
-    }
-
-    this.teams.forEach(t =>
-      t.players.forEach(p =>
-        this.remainingPlayers.splice(this.remainingPlayers.indexOf(p),1)
-      )
-      )
-
-      this.playersTeam = []
-
-      this.resetTimer();
-      console.log("teams gerados depois do empate", this.teams)
-      this.drawDeclared.emit({ teams: this.teams, remainingPlayers: this.remainingPlayers });
-
+    this.resultadoEmpate = [
+      '🔄 Os dois times saíram. Ordem sorteada para a próxima:',
+      ...ordem.map((t, i) => `${i + 1}º ${t.name}: ${t.players.join(', ')}`)
+    ];
   }
 
   onGoalsChange(team: Team, event: any): void {
@@ -377,15 +360,6 @@ export class TeamsDisplayComponent implements OnInit, OnDestroy {
 
   getGoals(team: Team): number {
     return team.goals || 0;
-  }
-
-  private shuffleArray<T>(array: T[]): T[] {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
   }
 
   onWinnerSelected(winnerTeam: Team): void {
