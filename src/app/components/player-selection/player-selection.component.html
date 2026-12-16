@@ -9,6 +9,7 @@
   <div class="form-row">
     <div class="form-group">
       <label for="players">Jogadores:</label>
+      <ng-container *ngTemplateOutlet="contador; context: { $implicit: contagemJogadores }"></ng-container>
       <textarea
         id="players"
         [(ngModel)]="playersText"
@@ -18,6 +19,7 @@
 
     <div class="form-group">
       <label for="goalkeepers">Goleiros:</label>
+      <ng-container *ngTemplateOutlet="contador; context: { $implicit: contagemGoleiros }"></ng-container>
       <textarea
         id="goalkeepers"
         [(ngModel)]="goalkeepersText"
@@ -42,3 +44,14 @@
 
   <button (click)="onGenerateTeams()">Gerar Times</button>
 </div>
+
+<!-- Contador: total de nomes e quanto falta para gerar os times -->
+<ng-template #contador let-c>
+  <div class="contador" [class.completo]="c.completo">
+    <div class="contador-linha">
+      <span class="contador-total">{{ c.total }}</span>
+      <span class="contador-texto">{{ c.completo ? '✅' : '⏳' }} {{ c.texto }}</span>
+    </div>
+    <div class="contador-barra"><div [style.width.%]="c.porcentagem"></div></div>
+  </div>
+</ng-template>

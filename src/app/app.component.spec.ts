@@ -95,6 +95,39 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('contador da seleção', () => {
+    const contar = (porTime: number, n: number) => {
+      selection.playerCount = porTime;
+      selection.playersText = Array.from({ length: n }, (_, i) => `j${i}`).join('\n\n');
+      return selection.contagemJogadores;
+    };
+
+    it('mostra quantos faltam, ignorando linhas vazias', () => {
+      expect(contar(5, 8)).toEqual(jasmine.objectContaining({
+        total: 8, minimo: 10, completo: false, porcentagem: 80, texto: 'Faltam 2 para gerar os times'
+      }));
+      expect(contar(5, 9).texto).toBe('Falta 1 para gerar os times');
+    });
+
+    it('mostra os times completos e quem sobra', () => {
+      expect(contar(5, 10).texto).toBe('2 times de 5 completos');
+      expect(contar(5, 16).texto).toBe('3 times de 5 completos + 1 jogador');
+      expect(contar(5, 16).porcentagem).toBe(100);
+    });
+
+    it('não quebra sem a quantidade por time', () => {
+      expect(contar(null as any, 3)).toEqual(jasmine.objectContaining({ total: 3, completo: false, porcentagem: 0 }));
+    });
+
+    it('atualiza na tela enquanto digita', () => {
+      const campo = fixture.nativeElement.querySelector('#players');
+      campo.value = 'a\nb\nc';
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.contador-total').textContent).toBe('3');
+    });
+  });
+
   describe('nomes repetidos', () => {
     let alerta: jasmine.Spy;
     beforeEach(() => alerta = spyOn(window, 'alert'));

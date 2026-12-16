@@ -10,6 +10,20 @@ interface PlayerSelectionState {
   goalkeepersText: string;
 }
 
+export interface Contagem {
+  total: number;
+  minimo: number;
+  completo: boolean;
+  porcentagem: number;
+  texto: string;
+}
+
+const lerNomes = (texto: string): string[] =>
+  texto.split('\n').map(n => n.trim()).filter(n => n.length > 0);
+
+const plural = (n: number, singular: string, varios: string): string =>
+  `${n} ${n === 1 ? singular : varios}`;
+
 const SELECTION_KEY = 'playerSelectionState';
 
 @Component({
@@ -53,19 +67,43 @@ export class PlayerSelectionComponent implements OnInit {
     this.storage.save(SELECTION_KEY, state);
   }
 
+  // As contagens usam o texto digitado, para atualizar a cada tecla
+  get contagemJogadores(): Contagem {
+    const total = lerNomes(this.playersText).length;
+    const porTime = this.playerCount > 0 ? this.playerCount : 0;
+    if (!porTime) return this.contar(total, 0, 'Defina a quantidade por time');
+
+    const times = Math.floor(total / porTime);
+    const sobra = total % porTime;
+    return this.contar(
+      total,
+      porTime * 2,
+      `${times} times de ${porTime} completos` + (sobra ? ` + ${plural(sobra, 'jogador', 'jogadores')}` : '')
+    );
+  }
+
+  get contagemGoleiros(): Contagem {
+    return this.contar(lerNomes(this.goalkeepersText).length, 2, 'Goleiros completos');
+  }
+
+  private contar(total: number, minimo: number, textoCompleto: string): Contagem {
+    const falta = minimo - total;
+    return {
+      total,
+      minimo,
+      completo: minimo > 0 && falta <= 0,
+      porcentagem: minimo > 0 ? Math.min(100, total / minimo * 100) : 0,
+      texto: falta > 0 ? `${falta === 1 ? 'Falta' : 'Faltam'} ${falta} para gerar os times` : textoCompleto
+    };
+  }
+
   updatePlayersFromTextarea(): void {
-    this.players = this.playersText
-      .split('\n')
-      .map(p => p.trim())
-      .filter(p => p.length > 0);
+    this.players = lerNomes(this.playersText);
     this.saveState();
   }
 
   updateGoalkeepersFromTextarea(): void {
-    this.goalkeepers = this.goalkeepersText
-      .split('\n')
-      .map(g => g.trim())
-      .filter(g => g.length > 0);
+    this.goalkeepers = lerNomes(this.goalkeepersText);
     this.saveState();
   }
 

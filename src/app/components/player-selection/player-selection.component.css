@@ -39,6 +39,54 @@ textarea {
   gap: 20px;
 }
 
+/* Contador de jogadores e goleiros */
+.contador {
+  margin-bottom: 8px;
+  font-family: Arial, sans-serif;
+}
+
+.contador-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.contador-total {
+  min-width: 40px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  background-color: #b45309;
+  color: white;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.contador-texto {
+  color: #333;
+  font-size: 14px;
+}
+
+.contador-barra {
+  height: 8px;
+  border-radius: 4px;
+  background-color: #e2e6ea;
+  overflow: hidden;
+}
+
+.contador-barra div {
+  height: 100%;
+  background-color: #b45309;
+  transition: width 0.2s ease;
+}
+
+.contador.completo .contador-total,
+.contador.completo .contador-barra div {
+  background-color: #1e7e34;
+}
+
 .form-row .form-group {
   flex: 1;
 }
