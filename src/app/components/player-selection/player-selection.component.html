@@ -14,7 +14,7 @@
         id="players"
         [class.com-repetido]="contagemJogadores.repetido"
         [(ngModel)]="playersText"
-        (change)="updatePlayersFromTextarea()"
+        (ngModelChange)="updatePlayersFromTextarea()"
         placeholder="Digite os nomes dos jogadores (um por linha)"></textarea>
     </div>
 
@@ -25,7 +25,7 @@
         id="goalkeepers"
         [class.com-repetido]="contagemGoleiros.repetido"
         [(ngModel)]="goalkeepersText"
-        (change)="updateGoalkeepersFromTextarea()"
+        (ngModelChange)="updateGoalkeepersFromTextarea()"
         placeholder="Digite os nomes dos goleiros (um por linha)"></textarea>
     </div>
   </div>

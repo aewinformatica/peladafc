@@ -254,30 +254,43 @@ export class AppComponent implements OnInit {
     const regularPlayers = players.filter(p => !headToHeadPlayers.has(p));
     const availableGoalkeepers = [...goalkeepers];
 
-    const shuffledRegularPlayers = this.shuffleArray(regularPlayers);
     const shuffledGoalkeepers = this.shuffleArray(availableGoalkeepers);
 
-    this.teams = [];
-    for (let i = 0; i < numTeams; i++) {
-      this.teams.push({ name: `Time ${i + 1}`, players: [], goalkeeper: shuffledGoalkeepers[i] });
-    }
+    const grupos = this.sortearGrupos(headToHeadArray, regularPlayers, playerCount);
+    this.teams = grupos.slice(0, numTeams).map((grupo, i) => ({
+      name: `Time ${i + 1}`,
+      players: grupo,
+      goalkeeper: shuffledGoalkeepers[i]
+    }));
+    // Os demais grupos formam a fila, já na ordem em que vão entrar
+    this.remainingPlayers = grupos.slice(numTeams).reduce<string[]>((fila, g) => [...fila, ...g], []);
 
-    // Cabeças de chave alternados entre os times; os que passarem das vagas vão para o banco
-    this.shuffleArray(headToHeadArray)
-      .slice(0, minPlayers)
-      .forEach((player, i) => this.teams[i % numTeams].players.push(player));
-
-    // Os demais completam as vagas que sobraram
-    for (const player of shuffledRegularPlayers) {
-      const team = this.teams.find(t => t.players.length < playerCount);
-      if (!team) break;
-      team.players.push(player);
-    }
-
-    this.calculateRemainingPlayers();
     this.ensureAllPlayersInScouts();
     this.activeTab = 'teams';
     this.saveGameState();
+  }
+
+  // Sorteia todos os jogadores em grupos de `porTime` (o último pode ficar
+  // incompleto), dividindo os cabeças de chave por igual entre os grupos.
+  private sortearGrupos(cabecas: string[], demais: string[], porTime: number): string[][] {
+    const total = cabecas.length + demais.length;
+    const vagas = Array.from(
+      { length: Math.ceil(total / porTime) },
+      (_, i) => Math.min(porTime, total - i * porTime)
+    );
+    const grupos: string[][] = vagas.map(() => []);
+
+    for (const cabeca of this.shuffleArray(cabecas)) {
+      // Grupo com menos cabeças até aqui; no empate, o que joga primeiro
+      const destino = grupos
+        .filter((g, i) => g.length < vagas[i])
+        .reduce((menor, g) => g.length < menor.length ? g : menor);
+      destino.push(cabeca);
+    }
+
+    const fila = this.shuffleArray(demais);
+    grupos.forEach((g, i) => g.push(...fila.splice(0, vagas[i] - g.length)));
+    return grupos;
   }
 
   private calculateRemainingPlayers(): void {

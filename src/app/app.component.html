@@ -82,6 +82,7 @@
                 <td class="col-num">{{ (i % playerCount) + 1 }}</td>
                 <td>
                   <div class="player-row">
+                    <span *ngIf="getHeadToHeadPlayers().has(player)" title="Cabeça de chave">⭐</span>
                     <span class="player-name">{{player}}</span>
                   </div>
                 </td>

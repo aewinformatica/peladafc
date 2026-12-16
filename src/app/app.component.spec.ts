@@ -95,6 +95,63 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('cabeças de chave', () => {
+    // Quantos cabeças de chave há em cada time, seguindo pela fila do banco
+    const cabecasPorTime = (total: number, cabecas: number): number[] => {
+      const todos = Array.from({ length: total }, (_, i) => `j${i}`);
+      selection.playerCount = 5;
+      selection.players = todos;
+      selection.headToHeadPlayers = new Set(todos.slice(0, cabecas));
+      app.onGenerateTeams();
+
+      const grupos = app.teams.map(t => t.players);
+      for (let i = 0; i < app.remainingPlayers.length; i += 5) {
+        grupos.push(app.remainingPlayers.slice(i, i + 5));
+      }
+      expect(([] as string[]).concat(...grupos).sort()).toEqual([...todos].sort());
+      return grupos.map(g => g.filter(p => selection.headToHeadPlayers.has(p)).length);
+    };
+
+    it('divide entre todos os times, incluindo os do banco', () => {
+      expect(cabecasPorTime(15, 3)).toEqual([1, 1, 1]);
+      expect(cabecasPorTime(20, 8)).toEqual([2, 2, 2, 2]);
+      expect(cabecasPorTime(15, 4)).toEqual([2, 1, 1]);
+    });
+
+    it('com menos cabeças que times, quem joga primeiro recebe', () => {
+      expect(cabecasPorTime(15, 2)).toEqual([1, 1, 0]);
+    });
+
+    it('respeita as vagas do último time incompleto', () => {
+      expect(cabecasPorTime(13, 3)).toEqual([1, 1, 1]);
+      expect(cabecasPorTime(11, 8)).toEqual([4, 3, 1]);
+      expect(cabecasPorTime(13, 13)).toEqual([5, 5, 3]);
+    });
+
+    it('a lista para marcar acompanha a digitação, mesmo com times já gerados', () => {
+      app.onGenerateTeams();
+      const times = app.teams;
+      selection.toggleHeadToHead('a');
+
+      const campo = fixture.nativeElement.querySelector('#players');
+      campo.value = 'a\nb\nc\nd\nnovo';
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const opcoes: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.player-checkbox'));
+      expect(opcoes.map(o => o.textContent?.trim())).toEqual(['a', 'b', 'c', 'd', 'novo']);
+      expect(selection.isHeadToHead('a')).toBeTrue();
+      expect(app.teams).toBe(times);
+    });
+
+    it('mostra a estrela na fila', () => {
+      cabecasPorTime(15, 3);
+      fixture.detectChanges();
+      const fila = fixture.nativeElement.querySelector('.remaining-players-table');
+      expect(fila.textContent.split('⭐').length - 1).toBe(1);
+    });
+  });
+
   describe('contador da seleção', () => {
     const contar = (porTime: number, n: number) => {
       selection.playerCount = porTime;
