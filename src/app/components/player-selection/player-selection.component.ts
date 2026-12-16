@@ -1,5 +1,6 @@
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { StorageService } from '../../services/storage.service';
+import { mesmoNome, nomesRepetidos, nomesUnicos } from '../../utils/nomes';
 
 interface PlayerSelectionState {
   playerCount: number;
@@ -14,6 +15,7 @@ export interface Contagem {
   total: number;
   minimo: number;
   completo: boolean;
+  repetido: boolean;
   porcentagem: number;
   texto: string;
 }
@@ -69,31 +71,40 @@ export class PlayerSelectionComponent implements OnInit {
 
   // As contagens usam o texto digitado, para atualizar a cada tecla
   get contagemJogadores(): Contagem {
-    const total = lerNomes(this.playersText).length;
+    const nomes = lerNomes(this.playersText);
+    const total = nomesUnicos(nomes).length;
     const porTime = this.playerCount > 0 ? this.playerCount : 0;
-    if (!porTime) return this.contar(total, 0, 'Defina a quantidade por time');
+    if (!porTime) return this.contar(nomes, 0, 'Defina a quantidade por time');
 
     const times = Math.floor(total / porTime);
     const sobra = total % porTime;
     return this.contar(
-      total,
+      nomes,
       porTime * 2,
       `${times} times de ${porTime} completos` + (sobra ? ` + ${plural(sobra, 'jogador', 'jogadores')}` : '')
     );
   }
 
   get contagemGoleiros(): Contagem {
-    return this.contar(lerNomes(this.goalkeepersText).length, 2, 'Goleiros completos');
+    return this.contar(lerNomes(this.goalkeepersText), 2, 'Goleiros completos');
   }
 
-  private contar(total: number, minimo: number, textoCompleto: string): Contagem {
+  private contar(nomes: string[], minimo: number, textoCompleto: string): Contagem {
+    // Nome repetido não conta duas vezes; vale também entre jogadores e goleiros
+    const total = nomesUnicos(nomes).length;
     const falta = minimo - total;
+    const repetidos = nomesRepetidos([...lerNomes(this.playersText), ...lerNomes(this.goalkeepersText)])
+      .filter(r => nomes.some(n => mesmoNome(n, r)));
+    const textoFalta = `${falta === 1 ? 'Falta' : 'Faltam'} ${falta} para gerar os times`;
+    const textoRepetido = `${repetidos.length === 1 ? 'Nome repetido' : 'Nomes repetidos'}: ${repetidos.join(', ')}`;
+
     return {
       total,
       minimo,
-      completo: minimo > 0 && falta <= 0,
+      completo: minimo > 0 && falta <= 0 && !repetidos.length,
+      repetido: repetidos.length > 0,
       porcentagem: minimo > 0 ? Math.min(100, total / minimo * 100) : 0,
-      texto: falta > 0 ? `${falta === 1 ? 'Falta' : 'Faltam'} ${falta} para gerar os times` : textoCompleto
+      texto: repetidos.length ? textoRepetido : falta > 0 ? textoFalta : textoCompleto
     };
   }
 

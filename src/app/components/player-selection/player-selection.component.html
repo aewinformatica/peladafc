@@ -12,6 +12,7 @@
       <ng-container *ngTemplateOutlet="contador; context: { $implicit: contagemJogadores }"></ng-container>
       <textarea
         id="players"
+        [class.com-repetido]="contagemJogadores.repetido"
         [(ngModel)]="playersText"
         (change)="updatePlayersFromTextarea()"
         placeholder="Digite os nomes dos jogadores (um por linha)"></textarea>
@@ -22,6 +23,7 @@
       <ng-container *ngTemplateOutlet="contador; context: { $implicit: contagemGoleiros }"></ng-container>
       <textarea
         id="goalkeepers"
+        [class.com-repetido]="contagemGoleiros.repetido"
         [(ngModel)]="goalkeepersText"
         (change)="updateGoalkeepersFromTextarea()"
         placeholder="Digite os nomes dos goleiros (um por linha)"></textarea>
@@ -47,10 +49,10 @@
 
 <!-- Contador: total de nomes e quanto falta para gerar os times -->
 <ng-template #contador let-c>
-  <div class="contador" [class.completo]="c.completo">
+  <div class="contador" [class.completo]="c.completo" [class.repetido]="c.repetido">
     <div class="contador-linha">
       <span class="contador-total">{{ c.total }}</span>
-      <span class="contador-texto">{{ c.completo ? '✅' : '⏳' }} {{ c.texto }}</span>
+      <span class="contador-texto">{{ c.repetido ? '⛔' : c.completo ? '✅' : '⏳' }} {{ c.texto }}</span>
     </div>
     <div class="contador-barra"><div [style.width.%]="c.porcentagem"></div></div>
   </div>

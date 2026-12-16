@@ -87,6 +87,22 @@ textarea {
   background-color: #1e7e34;
 }
 
+.contador.repetido .contador-total,
+.contador.repetido .contador-barra div {
+  background-color: #c82333;
+}
+
+.contador.repetido .contador-texto {
+  color: #c82333;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+textarea.com-repetido {
+  border-color: #c82333;
+  outline-color: #c82333;
+}
+
 .form-row .form-group {
   flex: 1;
 }

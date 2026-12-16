@@ -6,10 +6,11 @@ export function mesmoNome(a: string, b: string): boolean {
   return normalizar(a) === normalizar(b);
 }
 
+export function nomesUnicos(nomes: string[]): string[] {
+  return nomes.filter((nome, i) => nomes.findIndex(n => mesmoNome(n, nome)) === i);
+}
+
 // Cada nome que aparece mais de uma vez, listado uma única vez
 export function nomesRepetidos(nomes: string[]): string[] {
-  return nomes.filter((nome, i) =>
-    nomes.findIndex(n => mesmoNome(n, nome)) === i
-    && nomes.some((n, j) => j > i && mesmoNome(n, nome))
-  );
+  return nomesUnicos(nomes).filter(nome => nomes.filter(n => mesmoNome(n, nome)).length > 1);
 }

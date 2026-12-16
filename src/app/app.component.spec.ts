@@ -115,6 +115,24 @@ describe('AppComponent', () => {
       expect(contar(5, 16).porcentagem).toBe(100);
     });
 
+    it('avisa nome repetido e não conta duas vezes', () => {
+      contar(2, 0);
+      selection.playersText = 'a\nb\nmiguel\nMiguel ';
+      expect(selection.contagemJogadores).toEqual(jasmine.objectContaining({
+        total: 3, completo: false, repetido: true, texto: 'Nome repetido: miguel'
+      }));
+      expect(selection.contagemGoleiros.repetido).toBeFalse();
+
+      selection.playersText = 'a\nb\nmiguel\nmiguel2';
+      expect(selection.contagemJogadores.completo).toBeTrue();
+    });
+
+    it('avisa nas duas listas quando o goleiro também está nos jogadores', () => {
+      selection.playersText = 'a\nb\nc\ng1';
+      expect(selection.contagemJogadores.texto).toBe('Nome repetido: g1');
+      expect(selection.contagemGoleiros.repetido).toBeTrue();
+    });
+
     it('não quebra sem a quantidade por time', () => {
       expect(contar(null as any, 3)).toEqual(jasmine.objectContaining({ total: 3, completo: false, porcentagem: 0 }));
     });
