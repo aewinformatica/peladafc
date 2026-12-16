@@ -2,6 +2,9 @@
   command = "npm run build -- --prod"
   publish = "dist/select-teams-fut"
 
+[build.environment]
+  NODE_OPTIONS = "--openssl-legacy-provider"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
